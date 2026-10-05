@@ -71,11 +71,25 @@ write_files:
         caddy_data:
         caddy_config:
 
+  - path: /opt/n8n/backup.sh
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      cd /opt/n8n
+      docker compose exec -T postgres pg_dump -U n8n n8n | gzip > backups/n8n-$(date +%F).sql.gz
+      find backups -name '*.sql.gz' -mtime +7 -delete
+
+  - path: /etc/cron.d/n8n-backup
+    permissions: "0644"
+    content: |
+      0 3 * * * ubuntu /opt/n8n/backup.sh
+
 runcmd:
   - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
   - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
   - netfilter-persistent save
   - curl -fsSL https://get.docker.com | sh
   - usermod -aG docker ubuntu
+  - mkdir -p /opt/n8n/backups
   - chown -R ubuntu:ubuntu /opt/n8n
   - cd /opt/n8n && docker compose up -d
