@@ -1,0 +1,79 @@
+#cloud-config
+write_files:
+  - path: /opt/n8n/.env
+    permissions: "0600"
+    content: |
+      N8N_HOST=${domain}
+      N8N_PROTOCOL=https
+      N8N_PORT=5678
+      N8N_PROXY_HOPS=1
+      WEBHOOK_URL=https://${domain}/
+      N8N_ENCRYPTION_KEY=${n8n_encryption_key}
+      GENERIC_TIMEZONE=America/Santiago
+      TZ=America/Santiago
+      N8N_DIAGNOSTICS_ENABLED=false
+      EXECUTIONS_DATA_PRUNE=true
+      EXECUTIONS_DATA_MAX_AGE=168
+      NODE_OPTIONS=--max-old-space-size=512
+
+  - path: /opt/n8n/Caddyfile
+    content: |
+      ${domain} {
+        reverse_proxy n8n:5678
+      }
+
+  - path: /opt/n8n/docker-compose.yml
+    content: |
+      services:
+        n8n:
+          image: docker.n8n.io/n8nio/n8n:${n8n_version}
+          restart: always
+          env_file: .env
+          volumes:
+            - ./n8n_data:/home/node/.n8n
+
+        caddy:
+          image: caddy:2
+          restart: always
+          ports:
+            - "80:80"
+            - "443:443"
+          volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile
+            - caddy_data:/data
+            - caddy_config:/config
+          depends_on:
+            - n8n
+
+      volumes:
+        caddy_data:
+        caddy_config:
+
+  - path: /opt/n8n/backup.sh
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      cd /opt/n8n
+      tar czf backups/n8n-$(date +%F).tar.gz n8n_data
+      find backups -name '*.tar.gz' -mtime +7 -delete
+
+  - path: /etc/cron.d/n8n-backup
+    permissions: "0644"
+    content: |
+      0 3 * * * root /opt/n8n/backup.sh
+
+runcmd:
+  - fallocate -l 4G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+  - netfilter-persistent save
+  - curl -fsSL https://get.docker.com | sh
+  - usermod -aG docker ubuntu
+  - mkdir -p /opt/n8n/n8n_data /opt/n8n/backups
+  - chown -R ubuntu:ubuntu /opt/n8n
+  - chown -R 1000:1000 /opt/n8n/n8n_data
+  - cd /opt/n8n && docker compose up -d
