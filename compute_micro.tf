@@ -27,7 +27,7 @@ resource "oci_core_instance" "n8n_micro" {
   metadata = {
     ssh_authorized_keys = file(var.ssh_public_key_path)
     user_data = base64encode(templatefile("${path.module}/cloud-init-micro.yaml.tftpl", {
-      domain             = var.domain
+      domain             = var.domain_micro
       n8n_version        = var.n8n_version
       n8n_encryption_key = var.n8n_encryption_key
     }))

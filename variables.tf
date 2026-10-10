@@ -18,6 +18,10 @@ variable "domain" {
   type = string
 }
 
+variable "domain_micro" {
+  type = string
+}
+
 variable "n8n_version" {
   type = string
 }

@@ -18,7 +18,8 @@ Despliega una VM `VM.Standard.A1.Flex` (Ubuntu 24.04) con n8n, Postgres 16 y Cad
    compartment_ocid    = "<OCID del tenancy>"
    ssh_public_key_path = "C:/Users/<usuario>/.ssh/id_ed25519.pub"
    my_ip_cidr          = "<tu IP pública>/32"
-   domain              = "n8n.ejemplo.com"
+   domain              = "n8n2.ejemplo.com"
+   domain_micro        = "n8n.ejemplo.com"
    n8n_version         = "2.6.3"
    n8n_encryption_key  = "<encryptionKey de n8n>"
    ```
