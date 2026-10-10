@@ -60,7 +60,7 @@ write_files:
   - path: /etc/cron.d/n8n-backup
     permissions: "0644"
     content: |
-      0 3 * * * ubuntu /opt/n8n/backup.sh
+      0 3 * * * root /opt/n8n/backup.sh
 
 runcmd:
   - fallocate -l 4G /swapfile
@@ -75,4 +75,5 @@ runcmd:
   - usermod -aG docker ubuntu
   - mkdir -p /opt/n8n/n8n_data /opt/n8n/backups
   - chown -R ubuntu:ubuntu /opt/n8n
+  - chown -R 1000:1000 /opt/n8n/n8n_data
   - cd /opt/n8n && docker compose up -d
