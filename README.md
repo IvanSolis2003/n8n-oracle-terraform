@@ -1,6 +1,19 @@
 # n8n en Oracle Cloud (Always Free) con Terraform
 
-Despliega una VM `VM.Standard.A1.Flex` (Ubuntu 24.04) con n8n, Postgres 16 y Caddy (HTTPS automático), todo con Docker Compose instalado por `cloud-init`.
+Este repo define **dos despliegues independientes** en el mismo state de Terraform. Ambos usan Ubuntu 24.04, Caddy (HTTPS automático) y Docker Compose instalado por `cloud-init`.
+
+| | A1 (en espera) | Micro (en producción) |
+|---|---|---|
+| Archivos | `compute.tf`, `cloud-init.yaml.tftpl` | `compute_micro.tf`, `cloud-init-micro.yaml.tftpl` |
+| Shape | `VM.Standard.A1.Flex` (1 OCPU, 6 GB) | `VM.Standard.E2.1.Micro` (1 GB) |
+| Stack | n8n + Postgres 16 + Caddy | n8n con SQLite + Caddy |
+| Dominio | variable `domain` | variable `domain_micro` |
+| Estado | no existe: se reintenta con una Lambda en AWS por falta de capacidad | creada y en uso |
+
+Cuidados:
+
+- Un `terraform apply` completo también intenta crear la A1. Para tocar solo la micro, usar `-target`.
+- La A1 la crea la Lambda de AWS por la API de OCI, no Terraform. Al aparecer, importarla con `terraform import` antes de volver a aplicar, o se intentará crear otra con el mismo nombre.
 
 ## Requisitos
 
@@ -40,6 +53,18 @@ Despliega una VM `VM.Standard.A1.Flex` (Ubuntu 24.04) con n8n, Postgres 16 y Cad
 
 - La clave de cifrado debe ser la misma que la del n8n de origen para poder importar credenciales.
 - Si el `apply` falla con `Out of host capacity`, reintentar más tarde.
-- Respaldo diario de Postgres a las 03:00 en `/opt/n8n/backups` (7 días de retención).
+- Respaldo diario a las 03:00 en `/opt/n8n/backups` (7 días de retención): Postgres en la A1, carpeta `n8n_data` (SQLite) en la micro.
 - `cloud-init` y la imagen están protegidos con `ignore_changes`: cambiarlos no recrea la VM.
 - `terraform.tfvars`, `terraform.tfstate*` y `tfplan` contienen secretos y no deben subirse a Git.
+
+## Actualizar n8n
+
+Como el `cloud-init` está protegido con `ignore_changes`, cambiar `n8n_version` no actualiza una VM ya creada. Hay que hacerlo por SSH:
+
+1. Entrar a la VM y correr `/opt/n8n/backup.sh`.
+2. Cambiar la versión de la imagen en `/opt/n8n/docker-compose.yml`.
+3. `docker compose pull n8n && docker compose up -d n8n`.
+4. Esperar unos minutos (migración de base) y comprobar `https://<dominio>/healthz`.
+5. Actualizar `n8n_version` en `terraform.tfvars`.
+
+La regla SSH solo permite `my_ip_cidr`. Si cambia la IP, actualizarla y aplicar con `-target=oci_core_security_list.n8n`.
