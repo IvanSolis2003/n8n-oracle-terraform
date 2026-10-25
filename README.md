@@ -20,7 +20,7 @@ Despliega una VM `VM.Standard.A1.Flex` (Ubuntu 24.04) con n8n, Postgres 16 y Cad
    my_ip_cidr          = "<tu IP pública>/32"
    domain              = "n8n2.ejemplo.com"
    domain_micro        = "n8n.ejemplo.com"
-   n8n_version         = "2.6.3"
+   n8n_version         = "2.44.6"
    n8n_encryption_key  = "<encryptionKey de n8n>"
    ```
 
