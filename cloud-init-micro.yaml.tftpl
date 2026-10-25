@@ -15,6 +15,7 @@ write_files:
       EXECUTIONS_DATA_PRUNE=true
       EXECUTIONS_DATA_MAX_AGE=168
       NODE_OPTIONS=--max-old-space-size=512
+      N8N_CONCURRENCY_PRODUCTION_LIMIT=2
 
   - path: /opt/n8n/Caddyfile
     content: |
