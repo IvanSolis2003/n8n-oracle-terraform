@@ -35,7 +35,7 @@ resource "oci_core_instance" "n8n" {
 
   create_vnic_details {
     subnet_id        = oci_core_subnet.public.id
-    assign_public_ip = false
+    assign_public_ip = true
   }
 
   metadata = {
@@ -51,20 +51,4 @@ resource "oci_core_instance" "n8n" {
   lifecycle {
     ignore_changes = [source_details[0].source_id, metadata["user_data"]]
   }
-}
-
-data "oci_core_vnic_attachments" "n8n" {
-  compartment_id = var.compartment_ocid
-  instance_id    = oci_core_instance.n8n.id
-}
-
-data "oci_core_private_ips" "n8n" {
-  vnic_id = data.oci_core_vnic_attachments.n8n.vnic_attachments[0].vnic_id
-}
-
-resource "oci_core_public_ip" "n8n" {
-  compartment_id = var.compartment_ocid
-  display_name   = "n8n-ip"
-  lifetime       = "RESERVED"
-  private_ip_id  = data.oci_core_private_ips.n8n.private_ips[0].id
 }
