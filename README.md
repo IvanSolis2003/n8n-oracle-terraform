@@ -5,7 +5,7 @@ Este repo define **dos despliegues independientes** en el mismo state de Terrafo
 | | A1 (en espera) | Micro (en producción) |
 |---|---|---|
 | Archivos | `compute.tf`, `cloud-init.yaml.tftpl` | `compute_micro.tf`, `cloud-init-micro.yaml.tftpl` |
-| Shape | `VM.Standard.A1.Flex` (1 OCPU, 6 GB) | `VM.Standard.E2.1.Micro` (1 GB) |
+| Shape | `VM.Standard.A1.Flex` (hasta 2 OCPU, 12 GB) | `VM.Standard.E2.1.Micro` (1 GB) |
 | Stack | n8n + Postgres 16 + Caddy | n8n con SQLite + Caddy |
 | Dominio | variable `domain` | variable `domain_micro` |
 | Estado | no existe: se reintenta con una Lambda en AWS por falta de capacidad | creada y en uso |
@@ -13,7 +13,8 @@ Este repo define **dos despliegues independientes** en el mismo state de Terrafo
 Cuidados:
 
 - Un `terraform apply` completo también intenta crear la A1. Para tocar solo la micro, usar `-target`.
-- La A1 la crea la Lambda de AWS por la API de OCI, no Terraform. Al aparecer, importarla con `terraform import` antes de volver a aplicar, o se intentará crear otra con el mismo nombre.
+- La A1 la crea la Lambda de AWS por la API de OCI, no Terraform. Al aparecer, importarla con `terraform import` antes de volver a aplicar, o se intentará crear otra con el mismo nombre. Antes de aplicar, guardar en `terraform.tfvars` el `ocpus` y `memory_gb` conseguidos.
+- La A1 usa una IP pública efímera, porque la cuenta no admite otra IP reservada además de la de la micro. Se conserva al reiniciar y se pierde si se termina la VM.
 
 ## Requisitos
 
